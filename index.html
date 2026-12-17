@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spring 2027 timetable</title>
+<meta name="claude:search" content="A full-screen schedule builder for a spring semester of engineering master's courses. Add courses from a searchable catalogue into a side list, then pick each course's lecture and lab sections from dropdowns above a Monday to Friday timetable; hovering a section previews it and clashes are flagged in red with overlap minutes. Several named schedules can be kept side by side. Clean app look like a university course planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--panel:light-dark(#f6f6f7,#1a1b1e);--chip:light-dark(#efeff1,#25262a);--ink:light-dark(#18181b,#ececee);--mut:light-dark(#71717a,#9a9aa3);--line:light-dark(#e6e6e9,#2a2b30);--acc:#2f7d5b;--red:#e4002b;--sh:0 10px 30px rgba(0,0,0,.14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:grid;grid-template-columns:272px minmax(0,1fr);height:100vh;height:100dvh}
+.app.noside{grid-template-columns:minmax(0,1fr)}.app.noside aside{display:none}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.logo{height:52px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--line);font-weight:600}
+.logo i{color:var(--acc);font-style:normal;font-size:18px}.logo span{color:var(--mut);font-weight:400}
+.view{display:flex;flex-direction:column;flex:1;min-height:0}
+.row1{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)}
+.btn{background:var(--chip);border-radius:7px;min-height:34px;padding:0 11px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{filter:brightness(.96)}
+.btn.pri{background:var(--acc);color:#fff;font-weight:500}
+.dd{position:relative}
+.menu{position:absolute;top:calc(100% + 6px);left:0;z-index:50;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh);padding:6px;min-width:220px;max-height:70vh;overflow:auto}
+.menu.up{top:auto;bottom:calc(100% + 6px);left:auto;right:0}
+.mi{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:7px;line-height:1.3}
+.mi:hover,.mi.hov{background:var(--chip)}
+.mi.on{background:var(--acc);color:#fff}
+.mi small{display:block;color:var(--mut);font-size:12px}.mi.on small{color:#e6f2ec}
+.mi.dang{color:var(--red)}
+.sep{height:1px;background:var(--line);margin:5px 4px}
+.mi .ct{float:right;font-size:11px;font-weight:600;color:#fff;background:var(--red);border-radius:4px;padding:0 5px;margin-left:8px}
+.menu input{width:100%;border:1px solid var(--line);background:var(--panel);border-radius:7px;min-height:34px;padding:0 9px;margin-bottom:4px;font-size:16px}
+</style>
+<div class="app" id="app">
+<aside id="side">
+  <div class="logo"><i>✶</i> Spring 2027 <span>builder</span></div>
+
+<style>
+.clist{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.tile{display:flex;align-items:stretch;gap:4px}
+.tb{flex:1;text-align:left;border-radius:8px;padding:8px 10px;background:color-mix(in srgb,var(--cc) 16%,var(--bg));border-left:4px solid var(--cc);line-height:1.3}
+.tb b{display:block;font-size:13px}.tb span{font-size:13px}
+.tb small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.tile.sel .tb{background:var(--cc);color:var(--fg)}.tile.sel .tb small{color:inherit;opacity:.85}
+.tb .w{color:var(--red);font-weight:600}.tile.sel .tb .w{color:inherit;text-decoration:underline}
+.kb{width:30px;border-radius:7px;color:var(--mut);font-size:16px}.kb:hover{background:var(--chip)}
+.top2{display:grid;gap:8px;padding:12px;border-bottom:1px solid var(--line)}
+.top2 .dd .menu{left:0;right:0;min-width:0}
+.sb{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) 18px;align-items:center;gap:10px;text-align:left;padding:8px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);transition:border-color .15s,box-shadow .15s}
+.sb:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.sb .ic{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--acc)}
+.sb b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb small{display:block;font-size:12px;color:var(--mut)}
+.sb .chev{color:var(--mut);transition:transform .15s}
+.sb[aria-expanded=true] .chev{transform:rotate(180deg)}
+.ab{width:100%;min-height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:600;color:#fff;background:linear-gradient(135deg,#3a9a6f,#2a6f50);box-shadow:0 4px 14px rgba(47,125,91,.35),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .15s,box-shadow .15s}
+.ab:hover{transform:translateY(-1px);box-shadow:0 7px 20px rgba(47,125,91,.42),inset 0 1px 0 rgba(255,255,255,.18)}
+.ab:active{transform:translateY(0)}
+.ab .pl{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:14px;line-height:1}
+.empty{margin:auto;text-align:center;color:var(--mut);padding:30px 10px}
+.empty b{display:block;font-size:22px;margin-bottom:4px}
+.tot{display:flex;gap:14px;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
+.tot b{display:block;font-size:17px;color:var(--ink)}.tot .bad b{color:var(--red)}
+.foot{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+</style>
+  <div class="view" id="vList">
+    <div class="top2">
+      <div class="dd"><button class="sb" id="schedBtn" aria-haspopup="true"></button><div class="menu" id="schedMenu" hidden></div></div>
+      <button class="ab" id="addBtn"><span class="pl">＋</span>Add courses</button>
+    </div>
+    <div class="clist" id="clist"></div>
+    <div class="tot" id="tot"></div>
+    <div class="foot">
+      <button class="btn" id="resetBtn">↺ Reset sections</button>
+      <div class="dd"><button class="btn" id="moreBtn" aria-label="More options">⋮</button><div class="menu up" id="moreMenu" hidden></div></div>
+    </div>
+  </div>
+
+<style>
+.sbox{padding:10px 12px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.sbox input,.sbox select{width:100%;background:var(--chip);border:0;border-radius:7px;min-height:38px;padding:0 10px;font-size:16px}
+.results{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.card .c{color:var(--acc);font-weight:600;font-size:12px}
+.card .t{font-weight:600;font-size:14px;margin:1px 0 2px}
+.card .m{color:var(--mut);font-size:12px}
+.card .bt{margin-top:8px}
+.card.in{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 6%,var(--bg))}
+</style>
+  <div class="view" id="vAdd" hidden>
+    <div class="row1"><button class="btn" id="backBtn">‹ Back</button><span style="color:var(--mut);font-size:12px" id="addCount"></span></div>
+    <div class="sbox">
+      <input id="q" type="search" placeholder="Course code (ex. MMAE 604), title or instructor" aria-label="Search courses">
+      <select id="dept" aria-label="Department"></select>
+    </div>
+    <div class="results" id="results"></div>
+  </div>
+</aside>
+
+<style>
+main{display:flex;flex-direction:column;min-height:0;min-width:0}
+.topbar{min-height:52px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:6px 10px;flex-wrap:wrap}
+.ib{width:36px;height:36px;border-radius:7px;font-size:17px}.ib:hover{background:var(--chip)}
+.pickers{display:flex;gap:8px;flex-wrap:wrap;flex:1;align-items:center}
+.pk{background:var(--chip);border-radius:8px;padding:5px 30px 5px 11px;text-align:left;line-height:1.25;position:relative;min-width:150px}
+.pk::after{content:"⌄";position:absolute;right:11px;top:5px;color:var(--mut)}
+.pk small{display:block;font-size:11px;color:var(--mut)}
+.pk span{font-size:13px}
+.pk.none span{color:var(--mut)}
+.pk.bad{box-shadow:inset 0 0 0 2px var(--red)}
+.hint{color:var(--mut);font-size:13px}
+.cb{border-radius:8px;min-height:36px;padding:0 12px;font-weight:600;font-size:13px}
+.cb.ok{color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--bg))}
+.cb.no{color:#fff;background:var(--red)}
+.pop{position:fixed;right:12px;top:56px;width:min(380px,calc(100vw - 24px));z-index:60;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);padding:12px;max-height:70vh;overflow:auto}
+.pop h3{margin:0 0 8px;font-size:15px}
+.cr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:8px;width:100%;text-align:left}
+.cr:hover{background:var(--chip)}
+.cr b.n{font-size:20px;color:var(--red)}
+.cr small{display:block;color:var(--mut)}
+.pop textarea{width:100%;height:220px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px;font:12px/1.4 ui-monospace,monospace}
+</style>
+<main>
+  <div class="topbar">
+    <button class="ib" id="sideBtn" aria-label="Hide or show the sidebar" title="Hide / show sidebar">☰</button>
+    <div class="pickers" id="pickers"></div>
+    <button class="cb" id="clashBtn"></button>
+  </div>
+
+<style>
+.gw{flex:1;overflow:auto;position:relative}
+.grid{display:grid;grid-template-columns:54px repeat(5,minmax(120px,1fr));min-width:660px}
+.dh{position:sticky;top:0;z-index:5;background:var(--bg);text-align:center;font-size:12px;color:var(--mut);padding:8px 0;border-bottom:1px solid var(--line);border-left:1px solid var(--line)}
+.dh.c0{border-left:0}
+.tc,.dc{position:relative}
+.dc{border-left:1px solid var(--line)}
+.hl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.tl{position:absolute;right:8px;font-size:11px;color:var(--mut);transform:translateY(-50%);background:var(--bg);padding:0 2px}
+.blk{position:absolute;text-align:left;border-radius:5px;padding:4px 6px;font-size:12px;line-height:1.25;overflow:hidden;background:color-mix(in srgb,var(--cc) 17%,var(--bg));border-left:4px solid var(--cc);transition:box-shadow .12s}
+.blk:hover{box-shadow:0 4px 14px rgba(0,0,0,.16);z-index:3}
+.blk b{display:block;font-size:12.5px}
+.blk .k{color:var(--mut)}
+.blk.sel{background:color-mix(in srgb,var(--cc) 32%,var(--bg));box-shadow:inset 0 0 0 1px var(--cc)}
+.blk.clash{box-shadow:inset 0 0 0 2px var(--red);background-image:repeating-linear-gradient(135deg,transparent 0 7px,rgba(228,0,43,.22) 7px 10px)}
+.blk.ghost{opacity:.85;border:2px dashed var(--cc);border-left-width:4px;background:color-mix(in srgb,var(--cc) 8%,var(--bg));z-index:4}
+.tag{display:inline-block;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;padding:0 5px;border-radius:3px;margin-top:2px}
+.ol{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:8px 14px;font-size:13px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:9px;transition:transform .2s;z-index:80;font-size:13px}
+.toast.on{transform:translateX(-50%) translateY(0)}
+@media(max-width:760px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ aside{position:fixed;inset:0 auto 0 0;width:min(300px,88vw);z-index:40;box-shadow:var(--sh)}
+ .pk{min-width:0;flex:1 1 140px}
+}
+</style>
+  <div class="gw" id="gw"><div class="grid" id="grid"></div><div class="ol" id="ol" hidden></div></div>
+</main>
+</div>
+<div class="pop" id="pop" hidden></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const D=[["EMEM 509", "Systems Engineering", 6, [["Lecture", "1L", "Tolegen Akhmetov", "TR~16:00-17:15~TBA"]]], ["EMEM 551", "Digital Transformation and Disruption", 6, [["Lecture", "1L", "Saltanat Akhmadi", "TR~16:00-17:15~TBA"]]], ["EMEM 553", "Capstone Project Development", 24, [["Session", "1IS", "Saltanat Akhmadi", "M~16:00-16:50~TBA"]]], ["GEOL 506", "Advanced Petrology", 6, [["Lecture", "1L", "Kamal Regmi", "TR~16:30-17:45~6.327"]]], ["GEOL 507", "Exploration Geoscience", 6, [["Lecture", "1L", "Medet Junussov", "TR~16:30-17:45~6.419"]]], ["GEOL 508", "Advanced Structural Geology and Microtectonics", 6, [["Lecture", "1L", "Jovid Aminov", "TR~18:00-19:15~6.327"]]], ["GEOL 509", "Advanced Field Geology", 6, [["Online", "1L", "Sebastianus Willem Josef Den Brok", ""]]], ["GEOL 603", "Advanced Hydrogeology", 6, [["Lecture", "1L", "Marzhan Baigaliyeva", "F~12:00-14:50~6.422"]]], ["GEOL 690", "Thesis II", 30, [["Session", "1RT", "Sebastianus Willem Josef Den Brok", "F~17:00-18:50~6.322"]]], ["MBME 600", "Research Seminar", 6, [["Online", "1L", "Dana Akilbekova", ""]]], ["MBME 602", "Master Thesis II", 24, [["Online", "1P", "Cevat Erisken", ""]]], ["MBME 607", "Advanced Tissue Engineering", 6, [["Lecture", "1L", "Cevat Erisken", "M~17:00-17:50~3.322;WF~19:00-19:50~3.322"]]], ["MBME 700", "Strategies for Controlled Topical Delivery of Drugs", 6, [["Lecture", "1L", "Dana Akilbekova", "M~16:00-16:50~3.303;WF~18:00-18:50~3.303"]]], ["MBME 708", "Biomedical Imaging", 6, [["Lecture", "1L", "Chang-Keun Lim", "M~16:00-16:50~3.415;WF~18:00-18:50~3.415"]]], ["MCEE 600", "Research Seminar", 6, [["Lecture", "1L", "Elnara Kussinova", "F~13:30-14:45~3.303"]]], ["MCEE 602", "MSc Thesis II", 24, [["Session", "1P", "Tolegen Akhmetov", "F~15:00-16:15~3.303"]]], ["MCEE 606", "Advanced Project Management", 6, [["Lecture", "1L", "Abid Nadeem", "WF~16:30-17:45~3.317"]]], ["MCEE 700", "Structural Dynamics and Earthquake Engineering", 6, [["Lecture", "1L", "Dichuan Zhang", "WF~15:00-16:15~3.416"]]], ["MCEE 711", "Soil Improvement and Stabilization", 6, [["Lecture", "1L", "Sung Moon", "TR~16:30-17:45~3.415"]]], ["MCEE 714", "Advanced Wastewater Treatment", 6, [["Lecture", "1L", "Woojin Lee", "MW~13:30-14:45~3.322"]]], ["MCEE 715", "Sustainable Construction and Development", 6, [["Lecture", "1L", "Ferhat Karaca", "TR~15:00-16:15~3.309"]]], ["MCHME 600", "Research Seminar", 6, [["Online", "1L", "Dana Akilbekova", ""]]], ["MCHME 602", "MSc Thesis II", 24, [["Online", "1P", "Chang-Keun Lim", ""]]], ["MCHME 606", "Advanced Heat and Mass Transfer", 6, [["Lecture", "1L", "Sergey Spotar", "MWF~19:00-19:50~3.316"], ["Lab", "1CLb", "Sergey Spotar", "R~19:30-21:00~3E.227"]]], ["MCHME 701", "Advanced Chemical Thermodynamics", 6, [["Lecture", "1L", "Nurxat Nuraje", "MWF~18:00-18:50~3E.221"]]], ["MCHME 704", "Advanced Safety, Reliability and Risk Engineering in Process Industries", 6, [["Lecture", "1L", "Dhawal Shah", "MWF~18:00-18:50~7.212"]]], ["MCHME 707", "Polymer Melt Fluid Mechanics and Processing", 6, [["Lecture", "1L", "Yanwei Wang", "MWF~18:00-18:50~3.416"]]], ["MCHME 713", "Advanced Energy Materials and their Applications", 6, [["Lecture", "1L", "Zhumabay Bakenov", "MWF~18:00-18:50~3.309"], ["Lab", "1Lb", "Azhar Mukasheva", "M~16:00-17:45~3E.422"]]], ["MECE 520", "Tiny Machine Learning", 6, [["Lecture", "1L", "Azamat Mukhamediya", "MW~15:00-16:15~3.322"]]], ["MECE 600", "Research Seminar", 6, [["Lecture", "1L", "Ainur Rakhymbay", "MWF~18:00-19:00~3.317"]]], ["MECE 602", "Master Thesis II", 24, [["Online", "1P", "Mehdi Bagheri", ""]]], ["MECE 608", "Energy Systems Operations and Planning", 6, [["Lecture", "1L", "Mehdi Bagheri", "TR~12:00-13:15~3E.224"]]], ["MECE 704", "Fundamentals of Signal Processing", 6, [["Lecture", "1L", "Muhammad Akhtar", "TR~13:30-14:45~3E.220"]]], ["MECE 707", "Advanced Electronic Circuits", 6, [["Lecture", "1L", "Mohammad Hashmi", "MW~13:30-14:45~3.309"]]], ["MECE 716", "Adaptive Signal Processing", 6, [["Lecture", "1L", "Muhammad Akhtar", "TR~15:00-16:15~3.416"]]], ["MECE 717", "Pattern Recognition and Machine Learning", 6, [["Lecture", "1L", "Azamat Mukhamediya", "TR~16:30-17:45~3.309"]]], ["MECE 729", "Convex Optimization", 6, [["Lecture", "1L", "Ainur Rakhymbay, Aresh Dadlani", "TR~18:00-19:15~3.309"]]], ["MECE 730", "Microfluidic Devices", 6, [["Lecture", "1L", "Gulsim Kulsharova", "MW~16:30-17:45~3.309"]]], ["MINE 505", "Advanced Mine Ventilation", 6, [["Lecture", "1L", "Sergei Sabanov", "MW~16:30-17:45~6.422"]]], ["MINE 507", "Rock Excavation Methods", 6, [["Lecture", "1L", "Saffet Yagiz", "TR~18:00-19:15~6.402"]]], ["MINE 508", "Advanced Rock Mechanics", 6, [["Lecture", "1L", "Amoussou Coffi Adoko", "TR~16:30-17:45~6.519"]]], ["MINE 509", "Advanced Surface Mine Design", 6, [["Lecture", "1L", "Sergei Sabanov", "MW~18:00-19:15~6.427"]]], ["MINE 510", "Advanced Underground Mine Design", 6, [["Lecture", "1L", "Fidelis Suorineni", "F~16:00-18:30~6.105"]]], ["MINE 601", "Mine Management and Sustainability", 6, [["Lecture", "1L", "Zauresh Atakhanova", "TR~16:30-17:45~6.410"]]], ["MINE 691", "Thesis II", 30, [["Online", "1RP", "Zauresh Atakhanova", ""]]], ["MMAE 602", "Master Thesis II", 24, [["Session", "1P", "Konstantinos Kostas", "W~15:00-16:15~3.303"]]], ["MMAE 604", "Advanced CFD and Heat Transfer in Mechanical Engineering", 6, [["Lecture", "1L", "Amgad Salama", "TR~16:00-17:15~3.317"], ["Lab", "1Lb", "Amgad Salama", "T~14:00-15:30~3E.217"]]], ["MMAE 606", "Research Methods", 6, [["Lecture", "1L", "Emil Bayramov", "TR~16:30-17:45~Red Hall 1022 (C3)"]]], ["MMAE 700", "Advanced Statistics and Probability", 6, [["Lecture", "1L", "Yerkin Abdildin", "M~12:00-12:50~3.316;MW~13:00-13:50~3.316"]]], ["MMAE 701", "Numerical Techniques for Engineers", 6, [["Lecture", "1L", "Dmitriy Sizov", "MWF~17:00-17:50~3.303"], ["Lab", "1Lb", "Dmitriy Sizov", "W~19:00-20:00~3E.217"]]], ["MMAE 714", "Space Flight Dynamics", 6, [["Lecture", "1L", "Dmitriy Sizov", "MWF~14:00-14:50~3E.220"], ["Lab", "1Lb", "Dmitriy Sizov", "M~19:00-20:30~3E.217"]]], ["MSC 600", "Research Methods and Ethics", 6, [["Lecture", "1L", "Saltanat Akhmadi", "MW~13:30-14:45~3.317"], ["Lecture", "2L", "Emil Bayramov", "TR~16:30-17:45~Red Hall 1022 (C3)"], ["Lecture", "3L", "Emil Bayramov", "TR~18:00-19:15~Red Hall 1022 (C3)"]]], ["MSC 601", "Technical Communication", 6, [["Lecture", "1L", "Bakhyt Aubakirova", "TR~16:30-17:45~3E.224"], ["Lecture", "2L", "Bakhyt Aubakirova", "WF~16:30-17:45~3E.224"]]], ["PETE 506", "Advanced Reservoir Simulation", 6, [["Lecture", "1L", "Ainash Shabdirova", "TR~16:30-17:45~6.422"]]], ["PETE 507", "Advanced Reservoir Engineering", 6, [["Lecture", "1L", "Mian Umer Shafiq", "TR~18:00-19:15~6.302"]]], ["PETE 508", "Advanced Production Engineering", 6, [["Lecture", "1L", "Reza Khoramian", "MW~19:30-20:45~6.302"]]], ["PETE 606", "Advanced Enhanced Oil Recovery", 6, [["Lecture", "1L", "Masoud Riazi", "MW~18:00-19:15~6.105"]]], ["PETE 613", "Unconventional Resources Drilling", 6, [["Lecture", "1L", "Irawan Sonny", "TR~19:30-20:45~6.105"]]], ["PETE 620", "Thesis II", 24, [["Online", "1S", "Ali Shafiei", ""]]], ["SEDS 505", "Teaching and Laboratory Practicum I", 6, [["Online", "1CL", "Mehdi Bagheri", ""], ["Online", "2CL", "Bakhyt Aubakirova", ""], ["Online", "3CL", "Sherif Gouda", ""]]], ["SEDS 506", "Teaching and Laboratory Practicum II", 6, [["Online", "1CL", "Ainur Zhanbassynova", ""]]]];
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday'],DS=['Mon','Tue','Wed','Thu','Fri'],DI={M:0,T:1,W:2,R:3,F:4},DL='MTWRF';
+const T0=12*60,T1=21*60,K=72/60;
+const $=id=>document.getElementById(id);
+const m=t=>{const[a,b]=t.split(':');return a*60+ +b};
+const hm=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const PAL=[['#2f7d5b','#fff'],['#1f4fd1','#fff'],['#d99a00','#111'],['#c2410c','#fff'],['#7c3aed','#fff'],['#0891b2','#fff'],['#be185d','#fff'],['#4d7c0f','#fff'],['#475569','#fff'],['#b45309','#fff'],['#0f766e','#fff'],['#9333ea','#fff']];
+const TYPES=['Lecture','Lab','Session','Online'];
+const CAT={};
+for(const[code,title,ects,comps]of D){const c=CAT[code]={code,title,ects,dept:code.split(' ')[0],types:{}};
+ for(const[type,sec,who,ms]of comps)(c.types[type]=c.types[type]||[]).push({sec,who,ms:ms?ms.split(';').map(x=>{const[d,t,r]=x.split('~'),[a,b]=t.split('-');return{days:[...d].map(q=>DI[q]),dl:d,a:m(a),b:m(b),r}}):[]})}
+const tlist=c=>TYPES.filter(t=>CAT[c].types[t]);
+const optOf=(code,type,sec)=>CAT[code].types[type]?.find(o=>o.sec===sec);
+const when=o=>o.ms.length?o.ms.map(x=>hm(x.a)+'–'+hm(x.b)+' '+x.dl.split('').join(' ')).join(', '):'Online / distance';
+const PLAN=()=>({name:'MAE year 1 plan',courses:[['MMAE 604',{Lecture:'1L',Lab:'1Lb'}],['MMAE 606',{Lecture:'1L'}],['MSC 601',{Lecture:'2L'}],['MMAE 701',{Lecture:'1L',Lab:'1Lb'}],['MMAE 700',{Lecture:'1L'}]].map(([code,pick])=>({code,pick,col:0}))});
+
+let st={scheds:[PLAN()],cur:0,sel:'MMAE 604',side:innerWidth>760,view:'list',dept:'All'};
+st.scheds[0].courses.forEach((c,i)=>c.col=i);
+try{const s=JSON.parse(localStorage.getItem('sp27c')||'null');if(s&&s.scheds?.length)Object.assign(st,s,{view:'list'})}catch(e){}
+const save=()=>{try{localStorage.setItem('sp27c',JSON.stringify(st))}catch(e){}};
+const S=()=>st.scheds[st.cur];
+const crs=code=>S().courses.find(c=>c.code===code);
+const colOf=code=>PAL[(crs(code)?.col||0)%PAL.length];
+let preview=null,openMenu=null,confirmClear=false;
+
+function sessions(prev){
+ const out=[];
+ for(const c of S().courses){for(const t of tlist(c.code)){
+  let sec=c.pick[t],ghost=false;
+  if(prev&&prev.code===c.code&&prev.type===t){if(prev.sec===sec)continue;sec=prev.sec;ghost=true}
+  const o=sec&&optOf(c.code,t,sec);if(!o)continue;
+  for(const x of o.ms)for(const d of x.days)out.push({code:c.code,type:t,sec,d,a:x.a,b:x.b,r:x.r,ghost,cl:0})}}
+ return out;
+}
+const ov=(x,y)=>x.d===y.d&&x.a<y.b&&y.a<x.b;
+function clashes(L){const R=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const x=L[i],y=L[j];if(x.code!==y.code&&ov(x,y)&&!(x.ghost&&y.ghost)){x.cl=y.cl=1;if(!x.ghost&&!y.ghost)R.push({x,y,o:Math.min(x.b,y.b)-Math.max(x.a,y.a)})}}return R}
+function lanes(list){list.sort((p,q)=>p.a-q.a||q.b-p.b);let g=[],end=-1;const G=[];for(const s of list){if(s.a>=end&&g.length){G.push(g);g=[]}g.push(s);end=Math.max(end,s.b)}if(g.length)G.push(g);for(const gr of G){const e=[];for(const s of gr){let i=e.findIndex(v=>v<=s.a);if(i<0){i=e.length;e.push(0)}e[i]=s.b;s.ln=i}for(const s of gr)s.n=e.length}}
+function optClash(code,type,o){const others=sessions().filter(s=>s.code!==code);const w=new Set();for(const x of o.ms)for(const d of x.days)for(const y of others)if(ov({d,a:x.a,b:x.b},y))w.add(y.code);return[...w]}
+function groups(CL){const g={};for(const x of CL){const k=[x.x.code,x.y.code].sort().join('|');const v=g[k]=g[k]||{a:x.x,b:x.y,days:new Set(),o:0};v.days.add(DS[x.x.d]);v.o=Math.max(v.o,x.o)}return Object.values(g)}
+
+function render(){
+ const L=sessions(preview),CL=clashes(L),G=groups(CL);
+ $('app').classList.toggle('noside',!st.side);
+ $('vList').hidden=st.view!=='list';$('vAdd').hidden=st.view!=='add';
+ if(!crs(st.sel))st.sel=S().courses[0]?.code||'';
+
+ // schedule button + menu
+ {const ects=S().courses.reduce((t,c)=>t+CAT[c.code].ects,0);
+ $('schedBtn').innerHTML=`<span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span><b>${esc(S().name)}</b><small>Spring 2027 · ${S().courses.length} courses · ${ects} ECTS</small></span><span class="chev">⌄</span>`;
+ $('schedBtn').setAttribute('aria-expanded',!$('schedMenu').hidden)}
+ $('schedMenu').innerHTML=`<input id="rn" value="${esc(S().name)}" aria-label="Rename schedule" maxlength="30">`+st.scheds.map((s,i)=>`<button class="mi${i===st.cur?' on':''}" data-sw="${i}">${esc(s.name)}<small>${s.courses.length} courses</small></button>`).join('')+'<div class="sep"></div><button class="mi" data-act="new">＋ New empty schedule</button><button class="mi" data-act="dup">Duplicate this schedule</button>';
+ $('moreMenu').innerHTML=`<button class="mi" data-act="copy">Copy as text</button><button class="mi" data-act="plan">Add MAE year 1 plan as a schedule</button><div class="sep"></div><button class="mi" data-act="rmsched"${st.scheds.length<2?' disabled style="opacity:.4"':''}>Remove this schedule</button><button class="mi dang" data-act="clear">${confirmClear?'Click again to clear everything':'Clear all data'}</button>`;
+
+ // course tiles
+ const bad=new Set(CL.flatMap(x=>[x.x.code,x.y.code]));
+ $('clist').innerHTML=S().courses.length?S().courses.map(c=>{const [bg,fg]=colOf(c.code),ts=tlist(c.code),miss=ts.filter(t=>!c.pick[t]);
+  const w=[...new Set(CL.flatMap(x=>x.x.code===c.code?[x.y.code]:x.y.code===c.code?[x.x.code]:[]))];
+  const line=w.length?`<span class="w">Clashes with ${w.map(esc).join(', ')}</span>`:miss.length?'Choose '+miss.map(t=>t.toLowerCase()).join(' and '):ts.map(t=>t+' '+esc(c.pick[t])).join(' · ');
+  return `<div class="tile${c.code===st.sel?' sel':''}" style="--cc:${bg};--fg:${fg}"><button class="tb" data-sel="${esc(c.code)}"><b>${esc(c.code)}</b><span>${esc(CAT[c.code].title)}</span><small>${line}</small></button><div class="dd"><button class="kb" data-km="${esc(c.code)}" aria-label="Options for ${esc(c.code)}">⋮</button><div class="menu up" hidden data-kmenu="${esc(c.code)}"><button class="mi dang" data-del="${esc(c.code)}">Remove course</button></div></div></div>`}).join('')
+  :'<div class="empty"><b>Empty</b>Click “Add courses” to start building.</div>';
+ const ects=S().courses.reduce((t,c)=>t+CAT[c.code].ects,0),mins=L.filter(s=>!s.ghost).reduce((t,s)=>t+s.b-s.a,0);
+ $('tot').innerHTML=`<div><b>${S().courses.length}</b>courses</div><div><b>${ects}</b>ECTS</div><div><b>${+(mins/60).toFixed(1)}</b>hrs / week</div><div class="${G.length?'bad':''}"><b>${G.length}</b>clashes</div>`;
+
+ // pickers
+ if(st.sel){const c=crs(st.sel);
+  $('pickers').innerHTML=`<span class="hint" style="font-weight:600;color:var(--ink)">${esc(st.sel)}</span>`+tlist(st.sel).map(t=>{const o=c.pick[t]&&optOf(st.sel,t,c.pick[t]);const cw=o&&o.ms.length?optClash(st.sel,t,o):[];
+   return `<div class="dd"><button class="pk${o?'':' none'}${cw.length?' bad':''}" data-pk="${t}"><small>${t}</small><span>${o?esc(o.sec+' · '+when(o)):'Not selected'}</span></button><div class="menu" hidden data-pmenu="${t}"></div></div>`}).join('');
+ }else $('pickers').innerHTML='<span class="hint">← Add a course, then choose its lecture and lab here</span>';
+ if(openMenu?.startsWith('p:'))fillPicker(openMenu.slice(2));
+
+ // clash button
+ const cb=$('clashBtn');cb.className='cb '+(G.length?'no':'ok');cb.textContent=G.length?`⚠ ${G.length} clash${G.length>1?'es':''}`:'✓ No clashes';
+ if(!$('pop').hidden&&$('pop').dataset.k==='cl')showClashes(G);
+
+ // grid
+ let h='<div class="dh c0"></div>'+DAYS.map(d=>`<div class="dh">${d}</div>`).join('');
+ const H=(T1-T0)*K;let tc=`<div class="tc" style="height:${H+10}px">`;for(let t=T0+60;t<T1;t+=60)tc+=`<div class="tl" style="top:${(t-T0)*K}px">${hm(t)}</div>`;h+=tc+'</div>';
+ for(let d=0;d<5;d++){const DL_=L.filter(s=>s.d===d);lanes(DL_);let c=`<div class="dc" style="height:${H+10}px">`;
+  for(let t=T0+60;t<T1;t+=60)c+=`<div class="hl" style="top:${(t-T0)*K}px"></div>`;
+  for(const s of DL_){const w=100/s.n,[bg]=colOf(s.code);
+   c+=`<button class="blk${s.code===st.sel?' sel':''}${s.cl?' clash':''}${s.ghost?' ghost':''}" data-sel="${esc(s.code)}" style="--cc:${bg};top:${(s.a-T0)*K+1}px;height:${(s.b-s.a)*K-2}px;left:calc(${s.ln*w}% + 2px);width:calc(${w}% - 4px)"><b>${esc(s.code)}</b><span class="k">${s.type} ${esc(s.sec)} · ${hm(s.a)}–${hm(s.b)}</span><br><span class="k">Room: ${esc(s.r)}</span>${s.cl?'<br><span class="tag">Clash</span>':''}</button>`}
+  h+=c+'</div>'}
+ $('grid').innerHTML=h;
+ const onl=S().courses.filter(c=>tlist(c.code).every(t=>!c.pick[t]||!optOf(c.code,t,c.pick[t]).ms.length)&&tlist(c.code).some(t=>c.pick[t]));
+ $('ol').hidden=!onl.length;$('ol').textContent=onl.length?'Online / no fixed time: '+onl.map(c=>c.code).join(', '):'';
+
+ // add view
+ if(st.view==='add')renderResults();
+}
+
+function fillPicker(t){
+ const menu=document.querySelector(`[data-pmenu="${t}"]`);if(!menu)return;menu.hidden=false;
+ const c=crs(st.sel),cur=c.pick[t];
+ menu.innerHTML=`<button class="mi${!cur?' on':''}" data-opt="" data-t="${t}">${t}<small>Not selected</small></button>`+CAT[st.sel].types[t].map(o=>{const w=o.ms.length?optClash(st.sel,t,o):[];
+  return `<button class="mi${cur===o.sec?' on':''}" data-opt="${esc(o.sec)}" data-t="${t}">${w.length?`<span class="ct" title="Clashes with ${esc(w.join(', '))}">clash</span>`:''}${esc(o.sec)} · ${esc(when(o))}<small>${esc(o.who)}${o.ms[0]?' · Room '+esc(o.ms[0].r):''}${w.length?' · clashes with '+esc(w.join(', ')):''}</small></button>`}).join('');
+}
+
+function renderResults(){
+ const q=$('q').value.trim().toLowerCase();
+ const list=Object.values(CAT).filter(c=>(st.dept==='All'||c.dept===st.dept)&&(!q||(c.code+' '+c.title+' '+Object.values(c.types).flat().map(o=>o.who).join(' ')).toLowerCase().includes(q)));
+ $('addCount').textContent=list.length+' courses';
+ $('results').innerHTML=list.length?list.map(c=>{const inn=!!crs(c.code),who=[...new Set(Object.values(c.types).flat().map(o=>o.who))].join(' / ');
+  return `<div class="card${inn?' in':''}"><div class="c">${esc(c.code)}</div><div class="t">${esc(c.title)}</div><div class="m">${esc(who)} · ${c.ects} ECTS</div><div class="bt"><button class="btn${inn?'':' pri'}" data-add="${esc(c.code)}">${inn?'✓ Added · remove':'＋ Add'}</button></div></div>`}).join(''):'<div class="empty">No courses match.</div>';
+}
+
+function showClashes(G){
+ const p=$('pop');p.dataset.k='cl';p.hidden=false;
+ p.innerHTML=`<h3>${G.length?G.length+' clash'+(G.length>1?'es':'')+' in '+esc(S().name):'No clashes'}</h3>`+(G.length?G.map(x=>`<button class="cr" data-sel="${esc(x.a.code)}" data-close="1"><b class="n">${x.o}′</b><span><b>${esc(x.a.code)} ${x.a.type} × ${esc(x.b.code)} ${x.b.type}</b><small>Up to ${x.o} min overlap on ${[...x.days].join(', ')}</small></span></button>`).join(''):'<p class="hint">Every chosen section fits. Sections you haven\'t chosen yet aren\'t checked.</p>');
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
+function closeMenus(){document.querySelectorAll('.menu').forEach(x=>x.hidden=true);$('schedBtn').setAttribute('aria-expanded',false);openMenu=null;if(preview){preview=null;render()}}
+function asText(){return S().name+' — Spring 2027\n\n'+S().courses.map(c=>c.code+' '+CAT[c.code].title+' ('+CAT[c.code].ects+' ECTS)\n'+tlist(c.code).map(t=>{const o=c.pick[t]&&optOf(c.code,t,c.pick[t]);return '  '+t+': '+(o?o.sec+' · '+when(o)+(o.ms[0]?' · '+o.ms[0].r:'')+' · '+o.who:'not selected')}).join('\n')).join('\n\n')}
+const go=()=>{save();render()};
+function nextCol(){const used=S().courses.map(c=>c.col);let i=0;while(used.includes(i))i++;return i}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ const inMenu=e.target.closest('.menu');
+ if(!b){if(!inMenu)closeMenus();if(!e.target.closest('.pop'))$('pop').hidden=true;return}
+ const d=b.dataset;
+ if(!b.closest('.pop')&&b.id!=='clashBtn')$('pop').hidden=true;
+ if(!inMenu&&!(b.id==='schedBtn'||b.id==='moreBtn'||d.km||d.pk)){document.querySelectorAll('.menu').forEach(x=>x.hidden=true);openMenu=null;preview=null}
+ if(b.id==='schedBtn'||b.id==='moreBtn'||d.km||d.pk){
+  const id=b.id==='schedBtn'?'schedMenu':b.id==='moreBtn'?'moreMenu':null;
+  const el=id?$(id):d.km?document.querySelector(`[data-kmenu="${CSS.escape(d.km)}"]`):document.querySelector(`[data-pmenu="${d.pk}"]`);
+  const was=!el.hidden;closeMenus();if(was)return;
+  if(d.pk){openMenu='p:'+d.pk;fillPicker(d.pk)}else{el.hidden=false;openMenu=id||'k'}
+  $('schedBtn').setAttribute('aria-expanded',!$('schedMenu').hidden);
+  if(b.id!=='moreBtn')confirmClear=false;return}
+ if(!d.act||d.act!=='clear')confirmClear=false;
+ if(d.opt!==undefined){const c=crs(st.sel);c.pick[d.t]=d.opt||null;preview=null;closeMenus();go();return}
+ if(d.sel){st.sel=d.sel;if(d.close)$('pop').hidden=true;if(innerWidth<=760&&b.classList.contains('tb'))st.side=false;go();return}
+ if(d.sw!==undefined){st.cur=+d.sw;closeMenus();go();return}
+ if(d.del){S().courses=S().courses.filter(c=>c.code!==d.del);closeMenus();go();toast(d.del+' removed');return}
+ if(d.add){if(crs(d.add)){S().courses=S().courses.filter(c=>c.code!==d.add)}else{S().courses.push({code:d.add,pick:{},col:nextCol()});st.sel=d.add;toast(d.add+' added · choose its sections above the timetable')}go();return}
+ if(d.act){const a=d.act;
+  if(a==='new'){st.scheds.push({name:'Schedule '+(st.scheds.length+1),courses:[]});st.cur=st.scheds.length-1}
+  if(a==='dup'){st.scheds.push(JSON.parse(JSON.stringify({...S(),name:S().name+' copy'})));st.cur=st.scheds.length-1}
+  if(a==='plan'){st.scheds.push(PLAN());st.cur=st.scheds.length-1;S().courses.forEach((c,i)=>c.col=i)}
+  if(a==='rmsched'&&st.scheds.length>1){st.scheds.splice(st.cur,1);st.cur=0}
+  if(a==='copy'){const t=asText();navigator.clipboard?.writeText(t).then(()=>toast('Schedule copied as text')).catch(()=>{const p=$('pop');p.dataset.k='tx';p.hidden=false;p.innerHTML='<h3>Copy your schedule</h3><textarea readonly></textarea>';p.querySelector('textarea').value=t;p.querySelector('textarea').select()})}
+  if(a==='clear'){if(!confirmClear){confirmClear=true;render();$('moreMenu').hidden=false;openMenu='moreMenu';return}confirmClear=false;st.scheds=[{name:'Schedule 1',courses:[]}];st.cur=0;toast('All data cleared')}
+  closeMenus();go();return}
+});
+document.addEventListener('mouseover',e=>{const b=e.target.closest('[data-opt]');if(!b)return;const p=b.dataset.opt?{code:st.sel,type:b.dataset.t,sec:b.dataset.opt}:null;
+ if(JSON.stringify(p)!==JSON.stringify(preview)){preview=p;const t=b.dataset.t,sc=b.closest('.menu').scrollTop;render();const mn=document.querySelector(`[data-pmenu="${t}"]`);if(mn)mn.scrollTop=sc}});
+document.addEventListener('mouseout',e=>{if(e.target.closest('.menu')&&!e.relatedTarget?.closest?.('.menu')&&preview){preview=null;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();$('pop').hidden=true}});
+document.addEventListener('change',e=>{if(e.target.id==='rn'){S().name=e.target.value.trim()||S().name;go()}});
+document.addEventListener('keyup',e=>{if(e.target.id==='rn'&&e.key==='Enter'){e.target.blur();closeMenus()}});
+$('addBtn').onclick=()=>{st.view='add';go();$('q').focus()};
+$('backBtn').onclick=()=>{st.view='list';go()};
+$('sideBtn').onclick=()=>{st.side=!st.side;go()};
+$('resetBtn').onclick=()=>{S().courses.forEach(c=>c.pick={});go();toast('All sections unselected')};
+$('clashBtn').onclick=e=>{e.stopPropagation();if(!$('pop').hidden&&$('pop').dataset.k==='cl'){$('pop').hidden=true;return}showClashes(groups(clashes(sessions())))};
+$('q').oninput=renderResults;
+$('dept').innerHTML=['All',...new Set(D.map(x=>x[0].split(' ')[0]))].map(d=>`<option value="${d}">${d==='All'?'All departments':d}</option>`).join('');
+$('dept').value=st.dept;$('dept').onchange=()=>{st.dept=$('dept').value;save();renderResults()};
+render();
+}
+</script>
+</body>
+</html>
